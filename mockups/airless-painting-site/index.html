@@ -11,6 +11,7 @@
   <meta property="og:type" content="website" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet" />
   <style>
     /* ============================================================
@@ -92,6 +93,7 @@
       z-index: 3;
       opacity: 0.05;
       background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      will-change: transform;
       animation: grain-shift 9s steps(10) infinite;
     }
     @keyframes grain-shift {
@@ -142,7 +144,21 @@
       place-items: center;
       overflow: hidden;
     }
+    #preloader { cursor: none; touch-action: none; }
     #spray-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .loader-gun {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 132px;
+      z-index: 2;
+      pointer-events: none;
+      will-change: transform;
+      filter: drop-shadow(0 12px 28px rgba(2, 8, 18, 0.6));
+    }
+    .loader-gun svg { width: 100%; height: auto; display: block; overflow: visible; }
+    .gun-mist { stroke-dasharray: 6 9; animation: mist-run 0.42s linear infinite; }
+    @keyframes mist-run { to { stroke-dashoffset: -15; } }
     .loader-hud {
       position: absolute;
       left: 0;
@@ -344,8 +360,7 @@
     .spray-blob {
       position: absolute;
       border-radius: 50%;
-      filter: blur(70px);
-      opacity: 0.5;
+      opacity: 0.55;
       will-change: transform;
     }
     .blob-1 { width: 46vw; height: 46vw; left: -12vw; bottom: -18vw; background: radial-gradient(circle, rgba(10, 102, 214, 0.55), transparent 65%); animation: drift-a 16s ease-in-out infinite alternate; }
@@ -353,8 +368,6 @@
     .blob-3 { width: 26vw; height: 26vw; right: 18vw; top: -8vw; background: radial-gradient(circle, rgba(124, 193, 255, 0.22), transparent 65%); animation: drift-a 22s ease-in-out infinite alternate-reverse; }
     @keyframes drift-a { from { transform: translate(0, 0) scale(1); } to { transform: translate(5vw, -4vw) scale(1.12); } }
     @keyframes drift-b { from { transform: translate(0, 0) scale(1.05); } to { transform: translate(-4vw, -5vw) scale(0.95); } }
-
-    #mist-canvas { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
 
     .hero-ghost {
       position: absolute;
@@ -906,7 +919,6 @@
       padding: clamp(26px, 2.8vw, 38px);
       background: rgba(13, 38, 71, 0.5);
       border: 1px solid var(--line);
-      backdrop-filter: blur(6px);
       display: flex;
       flex-direction: column;
       gap: 18px;
@@ -1118,6 +1130,7 @@
       .owner-grid, .quote-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 900px) {
+      .grain { animation: none; }
       /* horizontal reel falls back to vertical stack */
       .services-pin { height: auto; padding: clamp(80px, 10vh, 120px) 0 60px; overflow: visible; }
       .reel-track { width: auto; flex-direction: column; align-items: stretch; }
@@ -1162,8 +1175,23 @@
        ==================================================== -->
   <div id="preloader" aria-hidden="true">
     <canvas id="spray-canvas"></canvas>
+    <div class="loader-gun" id="loader-gun">
+      <svg viewBox="0 0 160 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <g class="gun-mist" stroke="#7cc1ff" stroke-width="2.5" stroke-linecap="round">
+          <path d="M44 26 8 14" />
+          <path d="M42 30 4 30" />
+          <path d="M44 34 8 46" />
+        </g>
+        <path d="M58 24 48 27v6l10 3z" fill="#7cc1ff" />
+        <rect x="58" y="22" width="58" height="16" rx="6" fill="#eaf3ff" />
+        <rect x="96" y="13" width="11" height="9" rx="2.5" fill="#7cc1ff" />
+        <path d="M96 38c-1.5 7 .5 11 5 14" stroke="#7cc1ff" stroke-width="3" stroke-linecap="round" />
+        <path d="M102 38h16l8 26c1.5 5-1 9-6 9h-12c-4 0-6-3-6-7z" fill="#eaf3ff" />
+        <path d="M118 72c8 7 18 8 26 3" stroke="#2f8bff" stroke-width="4" stroke-linecap="round" />
+      </svg>
+    </div>
     <div class="loader-hud">
-      <div class="loader-label">Prepping the surface<br />Fourways &amp; surrounds</div>
+      <div class="loader-label">Move to spray<br />Fourways &amp; surrounds</div>
       <div class="loader-pct"><span id="pct">0</span><sup>%</sup></div>
     </div>
     <button class="loader-skip" id="skip-intro" type="button">Skip intro →</button>
@@ -1213,7 +1241,6 @@
         <div class="spray-blob blob-3"></div>
       </div>
       <div class="hero-ghost" aria-hidden="true">AIRLESS</div>
-      <canvas id="mist-canvas" aria-hidden="true"></canvas>
 
       <div class="hero-inner">
         <div class="hero-pill" data-hero-fade>
@@ -1757,12 +1784,18 @@
       }
 
       const ctx = canvas.getContext("2d");
+      const gun = document.getElementById("loader-gun");
       let W, H, DPR, fontPx, lines;
       const PAINTS = ["#0a66d6", "#2f8bff", "#0b4ea6", "#1f7ae8"];
-      const DURATION = 2600; // spray time in ms
+      const DURATION = 1600; // quick — the gun sprays while you move
       let startTime = null;
       let rafId = null;
       let finished = false;
+      const pos = { x: innerWidth / 2, y: innerHeight * 0.45 };
+      const target = { x: pos.x, y: pos.y };
+      let pointerActive = false;
+      let lastMove = 0;
+      gun.style.transform = `translate(${pos.x}px, ${pos.y}px) translate(-50%, -50%)`;
 
       function sizeCanvas() {
         DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -1805,20 +1838,19 @@
         ctx.restore();
       }
 
-      function stampSpray(x, y, band) {
-        const count = 16;
-        for (let i = 0; i < count; i++) {
-          // Gaussian-ish scatter around the nozzle
-          const a = Math.random() * Math.PI * 2;
-          const r = (Math.random() + Math.random()) * 0.5 * band;
-          const px = x + Math.cos(a) * r;
-          const py = y + Math.sin(a) * r * 0.8;
-          const rad = (Math.random() * 0.045 + 0.012) * Math.min(W, H);
+      // Paint cone blasting left out of the nozzle
+      function sprayCone(nx, ny) {
+        const coneLen = Math.min(W, H) * 0.3;
+        for (let i = 0; i < 12; i++) {
+          const d = Math.pow(Math.random(), 1.6) * coneLen;
+          const px = nx - d;
+          const py = ny + (Math.random() - 0.5) * (d * 0.8 + 8 * DPR);
+          const rad = (Math.random() * 0.02 + 0.007) * Math.min(W, H) * (0.5 + d / coneLen);
           const g = ctx.createRadialGradient(px, py, 0, px, py, rad);
           const c = PAINTS[(Math.random() * PAINTS.length) | 0];
           g.addColorStop(0, c);
           g.addColorStop(1, "transparent");
-          ctx.globalAlpha = Math.random() * 0.11 + 0.05;
+          ctx.globalAlpha = (Math.random() * 0.1 + 0.06) * (1 - (d / coneLen) * 0.45);
           ctx.fillStyle = g;
           ctx.beginPath();
           ctx.arc(px, py, rad, 0, Math.PI * 2);
@@ -1827,26 +1859,26 @@
         ctx.globalAlpha = 1;
       }
 
-      const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
-
       function frame(now) {
         if (finished) return;
         if (!startTime) startTime = now;
         const t = Math.min((now - startTime) / DURATION, 1);
 
-        // Nozzle sweeps the wall in horizontal passes, top to bottom
-        const passes = 5;
-        const band = H / passes;
-        const total = t * passes;
-        const passIdx = Math.min(Math.floor(total), passes - 1);
-        const passT = easeInOut(Math.min(total - passIdx, 1));
-        const dir = passIdx % 2 === 0 ? 1 : -1;
-        const x = dir === 1 ? passT * W : W - passT * W;
-        const y = band * passIdx + band * 0.5;
+        // Gun chases your pointer; drifts on its own while idle
+        if (!pointerActive || now - lastMove > 1100) {
+          target.x = innerWidth / 2 + Math.cos(now * 0.0013) * innerWidth * 0.3;
+          target.y = innerHeight * 0.46 + Math.sin(now * 0.0021) * innerHeight * 0.24;
+        }
+        pos.x += (target.x - pos.x) * 0.16;
+        pos.y += (target.y - pos.y) * 0.16;
+        const tilt = Math.max(-14, Math.min(14, (target.x - pos.x) * 0.06));
+        gun.style.transform = `translate(${pos.x}px, ${pos.y}px) translate(-50%, -50%) rotate(${tilt}deg)`;
 
-        // Several stamps per frame for dense coverage
-        stampSpray(x, y, band * 0.85);
-        stampSpray(x - dir * band * 0.3, y + (Math.random() - 0.5) * band * 0.4, band * 0.6);
+        // Lay paint down from the nozzle (left tip of the gun)
+        const nx = (pos.x - 30) * DPR;
+        const ny = (pos.y - 12) * DPR;
+        sprayCone(nx, ny);
+        sprayCone(nx, ny);
 
         strokeGuide();
         knockoutText();
@@ -1861,39 +1893,64 @@
         if (finished) return;
         finished = true;
         cancelAnimationFrame(rafId);
+        pctEl.textContent = 100;
+        gsap.to(gun, { autoAlpha: 0, scale: 0.88, duration: 0.22, ease: "power2.in" });
 
-        if (skipped) {
-          // Flood the wall instantly so the wipe still reads as paint
-          ctx.globalAlpha = 1;
-          const g = ctx.createLinearGradient(0, 0, W, H);
+        // Final blast: flood the wall from the nozzle, then wipe up
+        const fx = pos.x * DPR;
+        const fy = pos.y * DPR;
+        const maxR = Math.hypot(Math.max(fx, W - fx), Math.max(fy, H - fy));
+        const floodMs = skipped ? 160 : 320;
+        const f0 = performance.now();
+
+        function wipe() {
+          gsap.timeline({
+            defaults: { ease: "power4.inOut" },
+            onComplete() {
+              pre.style.display = "none";
+              unlock();
+            },
+          })
+            .to(".loader-hud, .loader-skip", { autoAlpha: 0, duration: 0.3, ease: "power2.out" }, 0)
+            .to(pre, {
+              clipPath: "inset(0 0 100% 0)",
+              duration: 0.85,
+              onStart() {
+                document.dispatchEvent(new CustomEvent("intro:done"));
+              },
+            }, 0.08);
+          pre.classList.add("is-done");
+        }
+
+        (function blast(now) {
+          const ft = Math.min((now - f0) / floodMs, 1);
+          const r = Math.max(maxR * ft * ft, 1);
+          const g = ctx.createRadialGradient(fx, fy, r * 0.2, fx, fy, r);
           g.addColorStop(0, "#0a66d6");
           g.addColorStop(1, "#0b4ea6");
+          ctx.globalAlpha = 0.5;
           ctx.fillStyle = g;
-          ctx.fillRect(0, 0, W, H);
+          ctx.beginPath();
+          ctx.arc(fx, fy, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
           knockoutText();
-        }
-        pctEl.textContent = 100;
-
-        gsap.timeline({
-          defaults: { ease: "power4.inOut" },
-          onComplete() {
-            pre.style.display = "none";
-            unlock();
-          },
-        })
-          .to(".loader-hud, .loader-skip", { autoAlpha: 0, duration: 0.35, ease: "power2.out" })
-          .to(pre, {
-            clipPath: "inset(0 0 100% 0)",
-            duration: 1.0,
-            delay: 0.18,
-            onStart() {
-              document.dispatchEvent(new CustomEvent("intro:done"));
-            },
-          });
-        pre.classList.add("is-done");
+          if (ft < 1) { requestAnimationFrame(blast); return; }
+          wipe();
+        })(f0);
       }
 
       skipBtn.addEventListener("click", () => finish(true));
+
+      // The gun is yours — mouse or finger
+      const aim = (e) => {
+        pointerActive = true;
+        lastMove = performance.now();
+        target.x = e.clientX;
+        target.y = e.clientY;
+      };
+      pre.addEventListener("pointermove", aim, { passive: true });
+      pre.addEventListener("pointerdown", aim, { passive: true });
 
       // Wait for the display font so the stencil cuts the right shapes
       const begin = () => { if (!finished && !rafId) rafId = requestAnimationFrame(frame); };
@@ -1907,87 +1964,15 @@
       }
     })();
 
-    /* ------------------------------------------------------------
-       2. HERO MIST — fine blue overspray follows the cursor
-       ------------------------------------------------------------ */
-    (function heroMist() {
-      const canvas = document.getElementById("mist-canvas");
-      const hero = document.getElementById("hero");
-      if (!canvas || REDUCED || window.matchMedia("(pointer: coarse)").matches) {
-        if (canvas) canvas.remove();
-        return;
-      }
-      const ctx = canvas.getContext("2d");
-      let W, H;
-      const parts = [];
-      const MAX = 260;
-      let active = true;
-      let rafId = null;
-
-      function size() {
-        W = canvas.width = hero.offsetWidth;
-        H = canvas.height = hero.offsetHeight;
-      }
-      size();
-      window.addEventListener("resize", size);
-
-      hero.addEventListener("pointermove", (e) => {
-        const rect = hero.getBoundingClientRect();
-        const x = e.clientX - rect.left;
-        const y = e.clientY - rect.top;
-        for (let i = 0; i < 5; i++) {
-          if (parts.length >= MAX) parts.shift();
-          const a = Math.random() * Math.PI * 2;
-          const sp = Math.random() * 1.6 + 0.2;
-          parts.push({
-            x, y,
-            vx: Math.cos(a) * sp,
-            vy: Math.sin(a) * sp - 0.3,
-            r: Math.random() * 2.4 + 0.8,
-            life: 1,
-            decay: Math.random() * 0.02 + 0.012,
-            hue: Math.random() > 0.5 ? "124, 193, 255" : "47, 139, 255",
-          });
-        }
-      });
-
-      function loop() {
-        if (!active) return;
-        ctx.clearRect(0, 0, W, H);
-        for (let i = parts.length - 1; i >= 0; i--) {
-          const p = parts[i];
-          p.x += p.vx;
-          p.y += p.vy;
-          p.vy -= 0.005;
-          p.life -= p.decay;
-          if (p.life <= 0) { parts.splice(i, 1); continue; }
-          ctx.globalAlpha = p.life * 0.5;
-          ctx.fillStyle = `rgba(${p.hue}, 1)`;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.globalAlpha = 1;
-        rafId = requestAnimationFrame(loop);
-      }
-
-      // Only burn cycles while the hero is on screen
-      new IntersectionObserver((entries) => {
-        const onScreen = entries[0].isIntersecting;
-        if (onScreen && !active) { active = true; loop(); }
-        else if (!onScreen) { active = false; cancelAnimationFrame(rafId); ctx.clearRect(0, 0, W, H); }
-        else if (onScreen && active && !rafId) loop();
-      }).observe(hero);
-      loop();
-    })();
   </script>
   <script>
     /* ------------------------------------------------------------
-       3. SMOOTH SCROLL + SCROLL CHOREOGRAPHY
+       2. SMOOTH SCROLL + SCROLL CHOREOGRAPHY
        ------------------------------------------------------------ */
     (function cinema() {
       if (!HAS_GSAP || typeof ScrollTrigger === "undefined") return;
       gsap.registerPlugin(ScrollTrigger);
+      ScrollTrigger.config({ ignoreMobileResize: true });
 
       let lenis = null;
       if (!REDUCED && typeof Lenis !== "undefined") {
@@ -2158,7 +2143,7 @@
     })();
 
     /* ------------------------------------------------------------
-       4. CONVERSION — service preselect + WhatsApp lead form
+       3. CONVERSION — service preselect + WhatsApp lead form
        ------------------------------------------------------------ */
     (function leads() {
       const serviceSelect = document.getElementById("f-service");
